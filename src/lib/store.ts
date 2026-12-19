@@ -164,6 +164,19 @@ export type Election = {
     }[];
     status: 'Scheduled' | 'Cancelled' | 'Published';
 };
+export const COOPERATIVE_POSITIONS = [
+    'President',
+    'Vice President',
+    'Secretary General',
+    'Assistant Secretary',
+    'Treasurer',
+    'Financial Secretary',
+    'Assistant Financial Secretary',
+    'Public Relations Officer',
+    'Auditor General',
+    'Provost',
+    'Whip',
+] as const;
 export type Dividend = {
     id: string;
     memberId: string;
@@ -198,6 +211,7 @@ export type State = {
         contributionAmount?: number;
     };
     elections?: Election[];
+    cooperativePositions?: string[];
     dividends?: Dividend[];
     payments?: Payment[];
     members: Member[];
@@ -242,7 +256,7 @@ export type State = {
 };
 export function hash(password: string) { const salt = randomBytes(16).toString('hex'); return `${salt}:${scryptSync(password, salt, 64).toString('hex')}`; }
 export function verify(password: string, stored: string) { const [salt, key] = stored.split(':'); const supplied = scryptSync(password, salt, 64); const actual = Buffer.from(key, 'hex'); return actual.length === supplied.length && timingSafeEqual(supplied, actual); }
-export function emptyState(): State { return { members: [], loans: [], withdrawals: [], announcements: [], transactions: [], audit: [] }; }
+export function emptyState(): State { return { members: [], loans: [], withdrawals: [], announcements: [], transactions: [], audit: [], cooperativePositions: [...COOPERATIVE_POSITIONS] }; }
 type StateDocument = {
     _id: string;
     revision: number;
@@ -275,6 +289,8 @@ export async function withState<T>(fn: (state: State) => T | Promise<T>, write =
                 doc = await collection.findOne({ _id: 'state' });
             }
             const state = fields ? Object.assign(emptyState(), doc!.data) : doc!.data;
+            if (!state.cooperativePositions?.length)
+                state.cooperativePositions = [...COOPERATIVE_POSITIONS];
             const result = await fn(state);
             if (write) {
                 const updated = await collection.updateOne({ _id: 'state', revision: doc!.revision }, { $set: { data: state }, $inc: { revision: 1 } });
@@ -310,6 +326,8 @@ export async function withState<T>(fn: (state: State) => T | Promise<T>, write =
                 throw error;
             state = emptyState();
         }
+        if (!state.cooperativePositions?.length)
+            state.cooperativePositions = [...COOPERATIVE_POSITIONS];
         const result = await fn(state);
         if (write) {
             await mkdir(directory, { recursive: true });

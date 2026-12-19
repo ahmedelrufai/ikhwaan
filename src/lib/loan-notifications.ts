@@ -27,7 +27,7 @@ export function loanEmailTasks(state: State, now = new Date()): LoanEmailTask[] 
             tasks.push({ key: createHash('sha256').update(JSON.stringify(identity)).digest('hex'), loanId: loan.id, memberId: member.id, email: member.email, name: member.name, reference: loan.reference || loan.id, subject, message, button, path: memberPage ? `/portal/loans/${encodeURIComponent(loan.id)}` : `/admin/loans/${encodeURIComponent(loan.id)}` });
         };
         if (loan.status === 'Awaiting Disbursement' && !loan.termsAcceptedAt && loan.terms) {
-            add(borrower, 'offer', 'Review your loan offer', 'Your repayment offer is ready. Review the approved amount, interest and payment dates, then accept or decline the offer in your portal.', 'Review my offer', true);
+            add(borrower, 'offer', 'Review your loan offer', 'Your repayment offer is ready. Review the approved amount and interest-free payment dates, then accept or decline the offer in your portal.', 'Review my offer', true);
         }
         for (const official of state.members.filter(m => administrativeAccess(m) && m.office && m.id !== loan.memberId)) {
             if (['Pending', 'Under Review'].includes(loan.status)) {
@@ -37,7 +37,7 @@ export function loanEmailTasks(state: State, now = new Date()): LoanEmailTask[] 
             } else if (['Approved', 'Awaiting Disbursement'].includes(loan.status) && !approvalComplete) {
                 if (reviewsReady && policyEligible(policy, official.office) && !voted(official, 'Approval')) add(official, 'confirm', 'Confirm an existing loan approval', 'An office holder has changed. Confirm the existing approval so this loan can continue. Saved terms and transfer details are retained.', 'Confirm approval');
             } else if (loan.status === 'Approved' && canManageLoanTerms(policy, official.office)) {
-                add(official, 'terms', 'Prepare a loan repayment offer', 'The required approvals are complete. Record the approved principal, interest and repayment schedule for the member to review.', 'Prepare loan offer');
+                add(official, 'terms', 'Prepare a loan repayment offer', 'The required approvals are complete. Record the approved principal and interest-free repayment schedule for the member to review.', 'Prepare loan offer');
             } else if (loan.status === 'Awaiting Disbursement' && loan.terms && loan.termsAcceptedAt && policyEligible(policy, official.office, true) && !voted(official, 'Disbursement')) {
                 add(official, 'transfer', 'Loan transfer verification needed', 'The member has accepted the repayment offer. Verify the completed bank transfer using the actual reference and date. All required signatories must verify the same details.', 'Verify bank transfer');
             }

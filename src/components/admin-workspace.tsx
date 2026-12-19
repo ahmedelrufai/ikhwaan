@@ -102,7 +102,7 @@ export default function AdminWorkspace({ children }: { children: ReactNode }) {
             const fields: Record<string, unknown> = Object.fromEntries(new FormData(form));
             if (action === 'payment-settings') fields.enabled = fields.enabled === 'on';
             if (action === 'election') {
-                fields.candidates = String(fields.candidates).split('\n').map(n => n.trim()).filter(Boolean);
+                fields.candidateIds = new FormData(form).getAll('candidateIds').map(String);
                 fields.startsAt = new Date(String(fields.startsAt)).toISOString();
                 fields.endsAt = new Date(String(fields.endsAt)).toISOString();
             }

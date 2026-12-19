@@ -26,7 +26,7 @@ export const ADMIN_READ_FIELDS = {
     transactions: ['members', 'transactions'], 'new-transaction': ['members'], withdrawals: ['members', 'withdrawals'],
     contributions: ['members', 'contributionPlans', 'paymentSettings', 'payments'],
     payments: ['members', 'payments', 'paymentSettings'], 'payment-settings': ['members', 'paymentSettings'],
-    dividends: ['members', 'dividends'], 'new-dividend': ['members'], elections: ['members', 'elections'], 'new-election': ['members'],
+    dividends: ['members', 'dividends'], 'new-dividend': ['members'], elections: ['members', 'elections'], 'new-election': ['members', 'cooperativePositions'],
     announcements: ['members', 'announcements'], 'new-announcement': ['members'], audit: ['members', 'audit', 'loans'],
 } satisfies Record<string, StateField[]>;
 export type AdminReadSection = keyof typeof ADMIN_READ_FIELDS | 'all';
@@ -103,7 +103,7 @@ export function adminSnapshot(state: State, actor: Member, query: URLSearchParam
         section, recordId: id || undefined, pageMeta, memberTotal: members.length, loanSummary,
         actor: publicMember(actor), loanPolicyManager: policyManager(state, actor),
         officials: wants('loan-details', 'loan-settings', 'audit', 'overview') ? officialRecords.map(member => all || section === 'loan-details' || section === 'loan-settings' ? publicMember(member) : summaryMember(member)) : [],
-        members: selectedMembers.map(member => includeBank ? { ...publicMember(member), bankAccount: savedBankAccount(state, member) } : summaryMember(member)),
+    members: section === 'new-election' ? members.filter(member => member.status === 'Active').map(summaryMember) : selectedMembers.map(member => includeBank ? { ...publicMember(member), bankAccount: savedBankAccount(state, member) } : summaryMember(member)),
         loans: selectedLoans.map(loan => {
             const result = normalized(loan);
             if (all || section === 'loan-details')
@@ -129,6 +129,6 @@ export function adminSnapshot(state: State, actor: Member, query: URLSearchParam
         paymentSettings: wants('payments', 'payment-settings') ? state.paymentSettings || { enabled: process.env.PAYMENTS_APPROVED === 'true', membershipFee: Number(process.env.MEMBERSHIP_FEE_KOBO) || 0 } : undefined,
         paymentProviderConfigured: !!process.env.PAYSTACK_SECRET_KEY, payments: wants('payments', 'contributions') ? state.payments || [] : [],
         withdrawals: wants('withdrawals') ? state.withdrawals : [], announcements: wants('announcements') ? state.announcements : [],
-        dividends: wants('dividends') ? state.dividends || [] : [], elections: wants('elections') ? (state.elections || []).map(election => electionView(election)) : [], audit: activities,
+        dividends: wants('dividends') ? state.dividends || [] : [], elections: wants('elections') ? (state.elections || []).map(election => electionView(election)) : [], cooperativePositions: wants('new-election') ? state.cooperativePositions || [] : [], audit: activities,
     };
 }

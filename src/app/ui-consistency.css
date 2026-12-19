@@ -152,3 +152,15 @@
 .app-shell .loan-member-summary dd{overflow-wrap:anywhere}
 .app-shell .admin-content>.search-field{margin-left:0;max-width:380px}
 @media(max-width:650px){.app-shell .info-strip>.button{width:100%}.app-shell .admin-content>.search-field{max-width:none}}
+
+/* System-wide readable type scale: keep secondary text legible across every workspace. */
+body{font-size:15px;line-height:1.6}
+.app-shell :is(.nav-label,.eyebrow,.hero-label,.stat-card>div>span:first-child,.stat-card small,.panel-heading p,.subtle-pill,.chart-legend,.chart-labels,.bar-group small,.chart-foot,.quick-action small,.member-id>span:first-child,.member-id .badge,th,td small,.badge,.text-button,.announcement-preview small,.page-footer,.today,.secure){font-size:max(11px,1em)}
+.app-shell :is(.nav-label,.eyebrow,.hero-label,.stat-card>div>span:first-child,.stat-card small,.panel-heading p,.subtle-pill,.chart-legend,.chart-labels,.bar-group small,.chart-foot,.quick-action small,.member-id>span:first-child,.member-id .badge,th,td small,.badge,.text-button,.announcement-preview small,.page-footer,.today,.secure){line-height:1.55}
+.app-shell :is(.help-card p,.help-card button,.sidebar-footer small,.workspace small,.nav-count){font-size:11px}
+.app-shell table th{font-size:12px;line-height:1.6}
+.app-shell table td{font-size:13px;line-height:1.7}
+.app-shell table td small{font-size:11px}
+.app-shell .page-footer{font-size:11px}
+.app-shell .breadcrumb,.app-shell .button,.app-shell nav button{font-size:13px}
+@media(max-width:650px){.app-shell .breadcrumb{font-size:12px}.app-shell .page-footer{font-size:11px}}

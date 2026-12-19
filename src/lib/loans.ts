@@ -1,4 +1,4 @@
-import { calculateLoanInterest, loanRepaymentTotal } from './loan-interest.ts';
+import { loanRepaymentTotal } from './loan-interest.ts';
 import { APPROVAL_COMBINATIONS, policyEligible, policyProgress, policyLabel, canManageLoanTerms } from './loan-policy.ts';
 import { validDateKey } from './repayment-dates.ts';
 import { administrativeAccess } from './access.ts';
@@ -258,16 +258,16 @@ export function loanAdminAction(state: State, actor: Member, input: Record<strin
     if (input.action === 'loan-terms') {
         if (!canManageLoanTerms(policy, office)) throw new Error(policy?.approvalOffices ? 'Only a selected loan approver can record repayment terms.' : 'The Secretary General records the management decision and terms.');
         if (loan.status !== 'Approved' || !quorum(state, loanApprovals(state, id, 'Approval').filter(a => a.decision === 'Approved'), policy)) throw new Error('The required signatories must approve first.');
+        if (input.interestRate !== undefined && String(input.interestRate) !== '0') throw new Error('Interest is not permitted. Repayment must equal the approved amount.');
         const fields = yup.object({ approvedAmount: text('Approved amount', 30), repaymentTerms: yup.string().trim().max(2000).default(''), firstDueDate: text('First due date'), installments: yup.number().integer().min(1).max(120).required() }).validateSync(input);
         const amount = amountInKobo(fields.approvedAmount);
         if (amount > loan.amount) throw new Error('Approved amount cannot exceed the requested amount.');
         if (!loan.bankName || !loan.accountNumber || !loan.accountName) { const bank = savedBankAccount(state, member); if (!bank) throw new Error('The member must save a bank account first.'); Object.assign(loan, { bankName: bank.bankName, accountName: bank.accountName, accountNumber: bank.accountNumber }); }
-        const interest = calculateLoanInterest(amount, input.interestRate === undefined ? '0' : input.interestRate);
-        const schedule = repaymentSchedule(interest.totalRepayment, fields.firstDueDate, fields.installments);
+        const schedule = repaymentSchedule(amount, fields.firstDueDate, fields.installments);
         if (new Date(`${fields.firstDueDate}T23:59:59.999+01:00`) <= now) throw new Error('The first due date must be in the future.');
-        loan.terms = { ...interest, approvedAmount: amount, repaymentTerms: fields.repaymentTerms || (fields.installments === 1 ? `Repayment due ${fields.firstDueDate}` : `${fields.installments} monthly installments starting ${fields.firstDueDate}`), installments: schedule, recordedBy: actor.id, recordedAt: timestamp };
+        loan.terms = { interestRate: 0, interestAmount: 0, totalRepayment: amount, approvedAmount: amount, repaymentTerms: fields.repaymentTerms || (fields.installments === 1 ? `Repayment due ${fields.firstDueDate}` : `${fields.installments} monthly installments starting ${fields.firstDueDate}`), installments: schedule, recordedBy: actor.id, recordedAt: timestamp };
         loan.status = 'Awaiting Disbursement';
-        audit(state, actor.id, `Management decision recorded: ${amount} kobo; ${interest.interestRate}% flat interest; total ${interest.totalRepayment} kobo; ${fields.installments} installments`, { type: 'loan', id }); return;
+        audit(state, actor.id, `Management decision recorded: ${amount} kobo principal; no interest; total repayment ${amount} kobo; ${fields.installments} installments`, { type: 'loan', id }); return;
     }
     if (input.action === 'loan-disburse') {
         if (loan.status !== 'Awaiting Disbursement' || !loan.terms) throw new Error('Record approved repayment terms first.');

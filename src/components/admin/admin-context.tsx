@@ -11,6 +11,7 @@ export type AdminData = Omit<State, 'members' | 'elections' | 'dividends' | 'loa
     officials: Omit<Member, 'password'>[]; loans: (State['loans'][number] & { queueClosed?: boolean; overdue?: number })[];
     paymentProviderConfigured: boolean; actor: Omit<Member, 'password'>; members: Omit<Member, 'password'>[];
     elections: ReturnType<typeof electionView>[]; dividends: Dividend[];
+    cooperativePositions: string[];
 };
 type Paginated<T> = ReturnType<typeof paginate<T>>;
 type AdminContextValue = {

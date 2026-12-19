@@ -3,7 +3,7 @@ import { administrativeAccess } from './access.ts';
 import { loanAdminAction, recordRepayment, currentOffice, loanBalance, referenceInUse } from './loans.ts';
 import { randomUUID } from 'node:crypto';
 import * as yup from 'yup';
-import { audit, type Member, type State } from './store.ts';
+import { audit, COOPERATIVE_POSITIONS, type Member, type State } from './store.ts';
 import { amountInKobo } from './rules.ts';
 
 const text = (max = 500) => yup.string().trim().required().max(max);
@@ -13,9 +13,10 @@ const schemas = {
     transaction: yup.object({ memberId: text(), type: text().oneOf(['Savings', 'Contribution', 'Loan repayment']), amount: text(), description: text(), reference: text(100) }),
     'withdrawal-review': yup.object({ id: text(), decision: text().oneOf(['Approved', 'Rejected']), note: text(2000) }),
     announcement: yup.object({ title: text(150), body: text(5000) }),
+    'announcement-edit': yup.object({ id: text(), title: text(150), body: text(5000) }),
     'announcement-delete': yup.object({ id: text() }),
     dividend: yup.object({ memberId: text(), amount: text(), period: text(80) }),
-    election: yup.object({ title: text(150), startsAt: text(), endsAt: text(), candidates: yup.array().of(text(150)).min(2).max(30).required() }),
+    election: yup.object({ title: text(150), startsAt: text(), endsAt: text(), candidateIds: yup.array().of(text()).min(2).max(200).required() }),
     'election-publish': yup.object({ id: text() }),
     'election-cancel': yup.object({ id: text() }),
 };
@@ -84,6 +85,15 @@ export function adminAction(state: State, actor: Member, input: Record<string, u
             audit(state, actor.id, `Announcement published: ${body.title}`);
             break;
         }
+        case 'announcement-edit': {
+            const body = parse('announcement-edit');
+            const announcement = state.announcements.find(item => item.id === body.id);
+            if (!announcement) throw new Error('Announcement not found.');
+            announcement.title = body.title;
+            announcement.body = body.body;
+            audit(state, actor.id, `Announcement updated: ${body.title}`);
+            break;
+        }
         case 'announcement-delete': {
             const body = parse('announcement-delete');
             const index = state.announcements.findIndex(a => a.id === body.id);
@@ -104,11 +114,15 @@ export function adminAction(state: State, actor: Member, input: Record<string, u
         }
         case 'election': {
             const body = parse('election');
+            const positions = state.cooperativePositions?.length ? state.cooperativePositions : [...COOPERATIVE_POSITIONS];
+            if (!positions.includes(body.title)) throw new Error('Choose a valid cooperative position.');
             const start = new Date(body.startsAt), end = new Date(body.endsAt);
             if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || start >= end || start < now) throw new Error('Choose future election dates with the end after the start.');
-            const names = body.candidates as string[];
-            if (new Set(names.map(n => n.toLowerCase())).size !== names.length) throw new Error('Candidate names must be unique.');
-            (state.elections ??= []).push({ id: randomUUID(), title: body.title, startsAt: start.toISOString(), endsAt: end.toISOString(), candidates: names.map(name => ({ id: randomUUID(), name })), votes: [], status: 'Scheduled' });
+            const ids = body.candidateIds as string[];
+            if (new Set(ids).size !== ids.length) throw new Error('Select each candidate once.');
+            const candidateMembers = ids.map(id => state.members.find(member => member.id === id && member.role === 'member' && member.status === 'Active'));
+            if (candidateMembers.some(member => !member)) throw new Error('Choose active cooperative members as candidates.');
+            (state.elections ??= []).push({ id: randomUUID(), title: body.title, startsAt: start.toISOString(), endsAt: end.toISOString(), candidates: candidateMembers.map(member => ({ id: randomUUID(), name: member!.name })), votes: [], status: 'Scheduled' });
             audit(state, actor.id, `Election scheduled: ${body.title}`);
             break;
         }
