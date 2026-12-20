@@ -24,6 +24,7 @@ Roles are enforced in page routes and APIs. Email account creation creates an in
 New databases start empty. Create your administrator through the trusted local CLI. Existing email addresses are refused. Administrators sign in using an emailed code too; no password is required.
 
 An existing active member can also have `adminAccess: true` assigned through a trusted administrative data change. This preserves their member portal, loans and financial history while granting the admin workspace. It does not assign a cooperative office or confer signatory authority for financial actions.
+Members with administrator access see an Admin button in the member portal sidebar and top bar. It signs out the member session and opens `/admin/login` for a fresh email-code sign-in. Their admin sidebar includes a link back to the member portal.
 
 ```sh
 node --experimental-strip-types scripts/create-admin.mjs admin@example.com "Cooperative Admin"

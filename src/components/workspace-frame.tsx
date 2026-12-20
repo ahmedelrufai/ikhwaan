@@ -7,8 +7,8 @@ import { ActionButton } from '@/components/action-feedback';
 import { ADMIN_PAGES, adminPage } from '@/lib/admin-routes';
 import { PORTAL_PAGES, portalPage } from '@/lib/portal-routes';
 const icons: Record<string, typeof Users> = { Overview: LayoutDashboard, Members: Users, Transactions: Wallet, Contributions: Users, Loans: HandCoins, Repayments: CreditCard, Withdrawals: FileText, Payments: CreditCard, Dividends: Sprout, Elections: Vote, Announcements: Megaphone, Audit: ShieldCheck, 'Savings & contributions': Wallet, 'Emergency loans': HandCoins, 'Bank account': CreditCard, 'My membership': Users };
-export default function WorkspaceFrame({ kind, title, heading, accountName, office, announcementCount, refreshing = false, onRefresh, detail, showHeading = true, children }: {
-    kind: 'admin' | 'member'; title: string; heading?: string; accountName?: string; office?: string; announcementCount?: number;
+export default function WorkspaceFrame({ kind, title, heading, accountName, office, adminAccess, memberAccess, announcementCount, refreshing = false, onRefresh, detail, showHeading = true, children }: {
+    kind: 'admin' | 'member'; title: string; heading?: string; accountName?: string; office?: string; adminAccess?: boolean; memberAccess?: boolean; announcementCount?: number;
     refreshing?: boolean; onRefresh?: () => Promise<void>; detail?: string; showHeading?: boolean; children: ReactNode;
 }) {
     const pathname = usePathname();
@@ -19,6 +19,11 @@ export default function WorkspaceFrame({ kind, title, heading, accountName, offi
     const [compact, setCompact] = useState(false);
     const menuButton = useRef<HTMLButtonElement>(null);
     const navigation = useRef<HTMLElement>(null);
+    async function openAdminLogin() {
+        const response = await fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout' }) });
+        if (!response.ok) throw new Error('Unable to start admin sign-in. Try again.');
+        window.location.assign('/admin/login');
+    }
     useEffect(() => {
         const media = window.matchMedia('(max-width: 1024px)');
         const update = () => { setCompact(media.matches); if (!media.matches) setMobile(false); };
@@ -50,10 +55,10 @@ export default function WorkspaceFrame({ kind, title, heading, accountName, offi
             <button className="sidebar-close" type="button" aria-label="Close navigation" onClick={() => setMobile(false)}><X size={21}/></button>
             <div className="brand"><div>IKHWAAN{!admin && <small>MULTIPURPOSE COOPERATIVE</small>}</div></div>
             <div className="workspace">{admin ? <ShieldCheck size={18}/> : <span className="workspace-icon"><Users size={18}/></span>}<div>{admin ? 'Administration' : 'Member portal'}</div></div>
-            <nav>{pages.map(({ name, href }) => { const Icon = icons[name] || FileText; return <Link key={href} href={href} onClick={() => setMobile(false)} className={active === href ? 'active' : ''} aria-current={active === href ? 'page' : undefined}><Icon size={18}/>{name}{name === 'Announcements' && !!announcementCount && <span className="nav-count">{announcementCount}</span>}</Link>; })}{!admin && office && <Link className="member-admin-link" href="/admin"><ShieldCheck size={18}/>Administration</Link>}</nav>
+            <nav>{pages.map(({ name, href }) => { const Icon = icons[name] || FileText; return <Link key={href} href={href} onClick={() => setMobile(false)} className={active === href ? 'active' : ''} aria-current={active === href ? 'page' : undefined}><Icon size={18}/>{name}{name === 'Announcements' && !!announcementCount && <span className="nav-count">{announcementCount}</span>}</Link>; })}{!admin && (office || adminAccess) && <ActionButton className="member-admin-link" onAction={openAdminLogin}><ShieldCheck size={18}/>Admin sign-in</ActionButton>}{admin && memberAccess && <Link className="member-admin-link" href="/portal"><Users size={18}/>Member portal</Link>}</nav>
             <div className="sidebar-bottom"><ActionButton className="logout" onAction={async () => { const response = await fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout' }) }); if (!response.ok) throw new Error('Unable to sign out. Try again.'); window.location.assign(admin ? '/admin/login' : '/'); }}><LogOut size={18}/>Sign out</ActionButton><div className="sidebar-footer">{accountName ? <div><strong>{accountName}</strong>{!admin && <small>Cooperative member</small>}</div> : <span className="skeleton-block skeleton-account" aria-label="Loading account"/>}</div></div>
         </aside>
-        <div className="main-shell" inert={compact && mobile}><header className="topbar"><div><button ref={menuButton} aria-controls="workspace-navigation" className="menu-button" aria-label="Open menu" aria-expanded={mobile} onClick={() => setMobile(!mobile)}><Menu/></button><span className="breadcrumb">{admin ? 'Admin' : 'Member portal'}<ChevronRight size={14}/><strong>{title}</strong>{detail && <><ChevronRight size={14}/><span>{detail}</span></>}</span></div>{admin ? <ActionButton className="text-button" disabled={!onRefresh || refreshing} onAction={() => onRefresh?.()}>{refreshing ? 'Refreshing…' : 'Refresh'}</ActionButton> : <Link className="notification" aria-label="View announcements" href="/portal/announcements"><Bell size={20}/></Link>}</header>
+        <div className="main-shell" inert={compact && mobile}><header className="topbar"><div><button ref={menuButton} aria-controls="workspace-navigation" className="menu-button" aria-label="Open menu" aria-expanded={mobile} onClick={() => setMobile(!mobile)}><Menu/></button><span className="breadcrumb">{admin ? 'Admin' : 'Member portal'}<ChevronRight size={14}/><strong>{title}</strong>{detail && <><ChevronRight size={14}/><span>{detail}</span></>}</span></div>{admin ? <ActionButton className="text-button" disabled={!onRefresh || refreshing} onAction={() => onRefresh?.()}>{refreshing ? 'Refreshing…' : 'Refresh'}</ActionButton> : <div className="member-topbar-actions">{(office || adminAccess) && <ActionButton className="text-button" onAction={openAdminLogin}><ShieldCheck size={16}/>Admin</ActionButton>}<Link className="notification" aria-label="View announcements" href="/portal/announcements"><Bell size={20}/></Link></div>}</header>
         <main id="workspace-content" className={'content' + (admin ? ' admin-content' : '')} tabIndex={-1}>{showHeading && <div className="page-heading"><h1>{heading || title}{!admin && <span className="heading-dot">.</span>}</h1>{!admin && <span className="today">{new Date().toLocaleDateString('en-GB', { timeZone: 'Africa/Lagos', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span>}</div>}{children}</main></div>
     </div>;
 }
