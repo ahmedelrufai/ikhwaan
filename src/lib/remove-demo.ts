@@ -6,7 +6,7 @@ export function removeDemoData(state: State) {
     const before = state.members.length;
     state.members = state.members.filter(m => !ids.has(m.id));
     removed.members = before - state.members.length;
-    for (const key of ['transactions', 'loans', 'withdrawals', 'payments', 'dividends'] as const) {
+    for (const key of ['transactions', 'loans', 'withdrawals', 'savingsWithdrawals', 'payments', 'dividends'] as const) {
         const rows = state[key];
         if (rows) {
             const retained = rows.filter(row => !ids.has(row.memberId));

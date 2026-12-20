@@ -137,9 +137,9 @@ export default function Portal({ children }: { children: ReactNode }) {
     function navigate(name: string) { router.push(portalHref(name)); }
     if (loading || !data) return <WorkspaceFrame kind="member" title={title} accountName={data?.member.name} office={data?.member.office}>{!loading && error ? <section className="panel workspace-load-error"><p role="alert">{error}</p><button className="button primary" onClick={() => void load(true).then(() => router.refresh()).catch(() => setError('Unable to refresh. Try again.'))}>Try again</button></section> : <WorkspaceSkeleton variant={view === 'Overview' ? 'overview' : pathname.endsWith('/new') || pathname.endsWith('/edit') || pathname.endsWith('/add') || pathname.endsWith('/withdraw') ? 'form' : 'register'}/>}</WorkspaceFrame>;
     const { member } = data;
-    const savings = data.transactions.filter(t => t.type === 'Savings').reduce((s, t) => s + t.amount, 0);
+    const savings = data.transactions.filter(t => t.type === 'Savings' || t.type === 'Savings withdrawal').reduce((s, t) => s + t.amount, 0);
     const contributions = data.transactions.filter(t => t.type === 'Contribution').reduce((s, t) => s + t.amount, 0);
-    const dividendTotal = data.dividends.reduce((sum, d) => sum + d.amount, 0);
+    const dividendTotal = data.dividends.reduce((sum, d) => sum + d.amount + (d.adjustments || []).reduce((adjusted, row) => adjusted + row.amount, 0), 0);
     const months = Array.from({ length: 6 }, (_, i) => {
         const start = new Date(); start.setDate(1); start.setMonth(start.getMonth() - 5 + i);
         const entries = data.transactions.filter(t => { const d = new Date(t.date); return d.getFullYear() === start.getFullYear() && d.getMonth() === start.getMonth(); });

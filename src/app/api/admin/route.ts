@@ -2,6 +2,7 @@ import { ADMIN_READ_FIELDS, adminReadSection, adminSnapshot } from '@/lib/admin-
 import { after } from 'next/server';
 import { loanEmailTasks, queueLoanEmails } from '@/lib/loan-notifications';
 import { deliverLoanEmails } from '@/lib/loan-email-delivery';
+import { deliverElectionEmails } from '@/lib/election-email-delivery';
 import { administrativeAccess } from '@/lib/access';
 import { NextResponse } from 'next/server';
 import { currentMember, sameOrigin } from '@/lib/auth';
@@ -51,6 +52,7 @@ export async function POST(request: Request) {
             if (notify) queueLoanEmails(state, before);
         }, true);
         if (typeof body.action === 'string' && (body.action.startsWith('loan-') || body.action === 'member-review')) after(async () => { try { await deliverLoanEmails(); } catch { console.error('Loan email worker failed; pending messages remain queued.'); } });
+        if (body.action === 'election') after(async () => { try { await deliverElectionEmails(20); } catch { console.error('Election email worker failed; pending messages remain queued.'); } });
         return NextResponse.json({ ok: true });
     } catch (error) {
         return NextResponse.json({ error: error instanceof Error ? error.message : 'Unable to save.' }, { status: 400 });

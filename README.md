@@ -39,7 +39,7 @@ The CLI uses `.env.local`. Use Node.js 22.18+ or 24.
 - Save/resume drafts, attach a supporting document, submit, track decisions and schedules, accept approved terms, and cancel an unfunded application before transfer verification starts.
 - Submit a membership withdrawal notice.
 - Pay the configured membership fee through Paystack when payments are enabled.
-- Cast one vote per scheduled ballot while voting is open.
+- Respond to an open election nomination notice, then cast one vote during the scheduled voting period once at least two contestants are approved.
 
 Records refresh on window focus and every 30 seconds. The savings chart groups actual records into the last six calendar months. Amounts use integer kobo and display cents.
 
@@ -49,12 +49,13 @@ Records refresh on window focus and every 30 seconds. The savings chart groups a
 - Record savings, contributions and loan repayments using unique transaction references.
 - Browse searchable, paginated loan records and open `/admin/loans/[id]` from a row or loan activity. Review actions are on the loan detail screen. Members and activity history are also paginated (10, 25 or 50 rows). The Financial Secretary reviews financial history, the Treasurer reviews availability, and configured management signatories approve. The Secretary General records approved principal and repayment terms. Required signatories verify a completed bank transfer using the same reference and date. The system updates loan balances and prevents repeat disbursement or excess repayment.
 - Review withdrawal notices. Approval requires the three-calendar-month notice to expire and all outstanding loans and open loan applications to be resolved.
+- Members can request part or all of their available special savings without ending membership. Pending and approved requests reserve the requested amount; an administrator reviews each request, and a Treasurer or Financial Secretary records the completed bank payout. The payout creates a negative savings ledger entry and reduces the visible balance.
 - Set a membership fee and enable or disable payments; inspect payment records.
-- Enter committee-approved dividend allocations, once per member and period.
-- Schedule a ballot with its title, candidates, start and end; publish results after closing or cancel a ballot.
+- Create a draft dividend period with the committee-approved distributable amount and allocation basis. Enter each member's share, review that the shares equal the period amount, then approve and publish them together. Record bank payouts with unique references and make reasoned adjustments when correcting allocations.
+- Open an election for one cooperative position with a nomination deadline and voting dates. All active members see an in-app announcement and receive a queued email notice; members choose whether to contest, and administrators approve or reject contest intentions before voting starts. Publish results after closing or cancel the ballot. The election page shows email delivery counts.
 - Publish/remove announcements, export transactions and inspect audit records.
 
-Financial recording does **not** initiate bank transfers. Complete transfers through the cooperative's bank, then record the actual reference. Dividend allocations record entitlements, not bank payouts. Financial entries are append-only through the UI; there is no destructive edit/delete operation.
+Financial recording does **not** initiate bank transfers. Complete transfers through the cooperative's bank, then record the actual reference. Dividend allocations record entitlements; payout records separately show actual bank transfers. Dividend corrections are append-only adjustments.
 
 Loan eligibility and dividend amounts are manual committee decisions. There is no automatic interest, prioritization or dividend formula. Membership withdrawal approval does not execute a settlement payment.
 
@@ -176,6 +177,8 @@ npm run notifications:loans -- --watch
 ```
 
 Or run `npm run notifications:loans` once per minute from your scheduler. Hosted schedulers may POST to `/api/notifications/loans` with `Authorization: Bearer <LOAN_EMAIL_CRON_SECRET>`; the endpoint accepts no public GET requests. No scheduler is provisioned automatically.
+
+Election opening also queues an email to every active member with an email address. The in-app election announcement is visible immediately. The first email batch runs after the election is saved; run `npm run notifications:elections -- --watch` or schedule `npm run notifications:elections` every minute for remaining messages and retries. Hosted schedulers can POST to `/api/notifications/elections` with `Authorization: Bearer <ELECTION_EMAIL_CRON_SECRET>` after setting that server-only secret. Email delivery needs `EMAIL_USER`, `EMAIL_PASSWORD`, and `APP_URL` as above. The election admin page shows sent, queued, and retrying counts.
 
 Jobs are leased before sending, retried with increasing delays, and skipped when the associated action is no longer needed. Automatic retries stop 23 hours after the first attempt; investigate provider acceptance before manually retrying older jobs. SMTP acceptance does not prove inbox delivery, and ambiguous SMTP/network failures can cause duplicate delivery despite stable Message-IDs. Email failures do not roll back loan actions. Existing unchanged loans are not bulk-emailed automatically. Tests use a fake transport; live Gmail delivery requires credentials and has not been verified.
 

@@ -23,10 +23,10 @@ export const ADMIN_READ_FIELDS = {
     overview: ['members', 'loans', 'audit'], members: ['members'], 'member-details': ['members', 'loans', 'transactions'],
     loans: ['members', 'loans'], 'loan-details': ['members', 'loans', 'transactions', 'loanPolicy', 'loanApprovals', 'loanRepayments'],
     repayments: ['members', 'loans'], 'loan-settings': ['members', 'loanPolicy', 'loanExceptions', 'loanEmails'],
-    transactions: ['members', 'transactions'], 'new-transaction': ['members'], withdrawals: ['members', 'withdrawals'],
+    transactions: ['members', 'transactions'], 'new-transaction': ['members'], withdrawals: ['members', 'withdrawals', 'savingsWithdrawals', 'transactions'],
     contributions: ['members', 'contributionPlans', 'paymentSettings', 'payments'],
     payments: ['members', 'payments', 'paymentSettings'], 'payment-settings': ['members', 'paymentSettings'],
-    dividends: ['members', 'dividends'], 'new-dividend': ['members'], elections: ['members', 'elections'], 'new-election': ['members', 'cooperativePositions'],
+    dividends: ['members', 'dividends', 'dividendPeriods'], 'new-dividend': ['members', 'dividendPeriods'], elections: ['members', 'elections', 'electionEmails'], 'new-election': ['members', 'cooperativePositions'],
     announcements: ['members', 'announcements'], 'new-announcement': ['members'], audit: ['members', 'audit', 'loans'],
 } satisfies Record<string, StateField[]>;
 export type AdminReadSection = keyof typeof ADMIN_READ_FIELDS | 'all';
@@ -95,7 +95,7 @@ export function adminSnapshot(state: State, actor: Member, query: URLSearchParam
         selectedLoans = [...selectedLoans, ...related];
     }
     const currentLoan = section === 'loan-details' ? selectedLoans[0] : undefined;
-    const includeBank = all || section === 'member-details' || section === 'loan-details';
+    const includeBank = all || section === 'member-details' || section === 'loan-details' || section === 'withdrawals';
     const repayment = repaymentDashboard(wants('overview', 'repayments') ? loans : []);
     if (section === 'overview')
         repayment.rows = repayment.rows.slice(0, 5);
@@ -128,7 +128,7 @@ export function adminSnapshot(state: State, actor: Member, query: URLSearchParam
         contributionPlans: wants('contributions') ? contributionPlans(state) : [],
         paymentSettings: wants('payments', 'payment-settings') ? state.paymentSettings || { enabled: process.env.PAYMENTS_APPROVED === 'true', membershipFee: Number(process.env.MEMBERSHIP_FEE_KOBO) || 0 } : undefined,
         paymentProviderConfigured: !!process.env.PAYSTACK_SECRET_KEY, payments: wants('payments', 'contributions') ? state.payments || [] : [],
-        withdrawals: wants('withdrawals') ? state.withdrawals : [], announcements: wants('announcements') ? state.announcements : [],
-        dividends: wants('dividends') ? state.dividends || [] : [], elections: wants('elections') ? (state.elections || []).map(election => electionView(election)) : [], cooperativePositions: wants('new-election') ? state.cooperativePositions || [] : [], audit: activities,
+        withdrawals: wants('withdrawals') ? state.withdrawals : [], savingsWithdrawals: wants('withdrawals') ? state.savingsWithdrawals || [] : [], announcements: wants('announcements') ? state.announcements : [],
+        dividends: wants('dividends') ? state.dividends || [] : [], dividendPeriods: wants('dividends', 'new-dividend') ? state.dividendPeriods || [] : [], elections: wants('elections') ? (state.elections || []).map(election => electionView(election, undefined, true)) : [], electionEmailStatus: wants('elections') ? (state.electionEmails || []).map(email => ({ electionId: email.electionId, status: email.status, failed: !!email.lastError })) : [], cooperativePositions: wants('new-election') ? state.cooperativePositions || [] : [], audit: activities,
     };
 }

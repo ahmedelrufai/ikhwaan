@@ -152,6 +152,8 @@ export type Payment = {
 export type Election = {
     id: string;
     title: string;
+    nominationsCloseAt?: string;
+    intentions?: { memberId: string; name: string; status: 'Pending' | 'Approved' | 'Rejected' | 'Declined'; createdAt: string; reviewedAt?: string; reviewedBy?: string; reviewNote?: string }[];
     startsAt: string;
     endsAt: string;
     candidates: {
@@ -183,8 +185,13 @@ export type Dividend = {
     amount: number;
     period: string;
     createdAt: string;
+    periodId?: string;
+    adjustments?: { id: string; amount: number; reason: string; actorId: string; createdAt: string }[];
+    payouts?: { id: string; amount: number; reference: string; paidAt: string; actorId: string; createdAt: string }[];
 };
+export type DividendPeriod = { id: string; name: string; distributableAmount: number; allocationBasis: string; status: 'Draft' | 'Approved'; createdAt: string; approvedAt?: string; approvedBy?: string; allocations: { memberId: string; amount: number }[] };
 export type State = {
+    dividendPeriods?: DividendPeriod[];
     contributionPlans?: ContributionPlan[];
     emailOtps?: import('./email-otp.ts').EmailOtp[];
     memberProfiles?: import('./profiles.ts').MemberProfile[];
@@ -211,6 +218,7 @@ export type State = {
         contributionAmount?: number;
     };
     elections?: Election[];
+    electionEmails?: { id: string; electionId: string; memberId: string; email: string; name: string; status: 'Pending' | 'Sending' | 'Sent' | 'Cancelled'; createdAt: string; attempts: number; leaseUntil?: string; nextAttemptAt?: string; sentAt?: string; lastError?: string }[];
     cooperativePositions?: string[];
     dividends?: Dividend[];
     payments?: Payment[];
@@ -224,6 +232,7 @@ export type State = {
         eligibleAt: string;
         status: string;
     }[];
+    savingsWithdrawals?: { id: string; memberId: string; amount: number; reason: string; status: 'Pending' | 'Approved' | 'Rejected' | 'Paid'; createdAt: string; reviewNote?: string; reviewedAt?: string; reviewedBy?: string; reference?: string; paidAt?: string; paidBy?: string }[];
     announcements: {
         id: string;
         title: string;
