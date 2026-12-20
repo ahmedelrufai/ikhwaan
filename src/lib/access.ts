@@ -6,6 +6,6 @@ export function accountDestination(member: { role: string; status: string; profi
     if (member.profileStatus === 'Incomplete') return '/complete-profile';
     return memberDashboardAllowed(member) ? '/portal' : '/application-status';
 }
-export function administrativeAccess(member: { role: string; status: string; office?: string; profileStatus?: string }) {
-    return member.status === 'Active' && member.profileStatus !== 'Incomplete' && (member.role === 'admin' || member.role === 'member' && ['President', 'Secretary General', 'Treasurer', 'Financial Secretary'].includes(member.office || ''));
+export function administrativeAccess(member: { role: string; status: string; office?: string; profileStatus?: string; adminAccess?: boolean }) {
+    return member.status === 'Active' && member.profileStatus !== 'Incomplete' && (member.role === 'admin' || member.role === 'member' && (member.adminAccess === true || ['President', 'Secretary General', 'Treasurer', 'Financial Secretary'].includes(member.office || '')));
 }

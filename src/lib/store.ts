@@ -60,6 +60,7 @@ export type Member = {
     profileStatus?: 'Incomplete' | 'Submitted';
     emailVerifiedAt?: string;
     role: 'member' | 'admin' | 'electoral';
+    adminAccess?: boolean;
     status: string;
     phone: string;
     address: string;

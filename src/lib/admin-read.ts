@@ -47,7 +47,7 @@ export function adminSnapshot(state: State, actor: Member, query: URLSearchParam
     const memberMap = new Map(state.members.map(member => [member.id, member]));
     const members = state.members.filter(member => member.role === 'member' && member.profileStatus !== 'Incomplete');
     const loans = state.loans.filter(loan => loan.status !== 'Draft');
-    const officialRecords = state.members.filter(member => member.role === 'admin' || member.office);
+    const officialRecords = state.members.filter(member => member.role === 'admin' || member.office || member.adminAccess);
     const lookupName = (id: string) => memberMap.get(id)?.name || '';
     const matches = (text: string) => text.toLowerCase().includes(search);
     let pageMeta: AdminPageMeta | undefined;

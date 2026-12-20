@@ -18,6 +18,10 @@ test('an assigned official keeps member access and gains a separate admin worksp
     assert.equal(memberDashboardAllowed(official), true);
     assert.equal(administrativeAccess(official), true);
     assert.equal(administrativeAccess({ ...official, office: undefined }), false);
+    assert.equal(administrativeAccess({ ...official, office: undefined, adminAccess: true }), true);
+    const dualAccessMember = { ...official, office: undefined, adminAccess: true };
+    assert.equal(memberDashboardAllowed(dualAccessMember), true);
+    assert.equal(accountDestination(dualAccessMember), '/portal');
     assert.equal(administrativeAccess({ ...official, status: 'Suspended' }), false);
     assert.equal(administrativeAccess({ ...official, office: 'Invented office' }), false);
 });
