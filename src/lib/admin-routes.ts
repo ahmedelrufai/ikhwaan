@@ -33,6 +33,7 @@ export function adminPageTitle(pathname: string) {
     return adminPage(pathname).name;
 }
 export function safeAdminPath(value: string) {
+    if (/^\/admin\/elections\/[A-Za-z0-9_-]+\/nominations$/.test(value)) return true;
     if (/^\/admin\/contributions\/[A-Za-z0-9_-]+\/edit$/.test(value)) return true;
     if (ADMIN_PAGES.some(page => page.href === value) || Object.hasOwn(ADMIN_ACTION_PAGES, value)) return true;
     if (/^\/admin\/(?:members|loans)\/[A-Za-z0-9_-]+$/.test(value)) return true;
@@ -49,5 +50,6 @@ export function adminReadForPath(pathname: string) {
     if (actions[pathname]) return actions[pathname];
     if (/^\/admin\/members\/[^/]+$/.test(pathname)) return 'member-details';
     if (/^\/admin\/loans\/[^/]+$/.test(pathname)) return 'loan-details';
+    if (/^\/admin\/elections\/[A-Za-z0-9_-]+\/nominations$/.test(pathname)) return 'elections';
     return pathname === '/admin' ? 'overview' : adminPage(pathname).href.slice('/admin/'.length);
 }

@@ -99,9 +99,11 @@ export default function AdminWorkspace({ children }: { children: ReactNode }) {
         return async (event: FormEvent<HTMLFormElement>) => {
             event.preventDefault();
             const form = event.currentTarget;
-            const fields: Record<string, unknown> = Object.fromEntries(new FormData(form));
+            const formData = new FormData(form);
+            const fields: Record<string, unknown> = Object.fromEntries(formData);
             if (action === 'payment-settings') fields.enabled = fields.enabled === 'on';
             if (action === 'election') {
+                fields.titles = formData.getAll('titles');
                 fields.nominationsCloseAt = new Date(String(fields.nominationsCloseAt)).toISOString();
                 fields.startsAt = new Date(String(fields.startsAt)).toISOString();
                 fields.endsAt = new Date(String(fields.endsAt)).toISOString();

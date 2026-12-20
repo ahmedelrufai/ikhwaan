@@ -23,8 +23,8 @@ const schemas = {
     'dividend-period-approve': yup.object({ periodId: text() }),
     'dividend-payout': yup.object({ dividendId: text(), amount: text(), reference: text(100), paidAt: text() }),
     'dividend-adjustment': yup.object({ dividendId: text(), amount: text(), direction: text().oneOf(['Increase', 'Decrease']), reason: text(2000) }),
-    election: yup.object({ title: text(150), nominationsCloseAt: text(), startsAt: text(), endsAt: text() }),
-    'election-intention-review': yup.object({ id: text(), memberId: text(), decision: text().oneOf(['Approved', 'Rejected']), note: text(2000) }),
+    election: yup.object({ titles: yup.array().of(text(150)).min(1).required(), nominationsCloseAt: text(), startsAt: text(), endsAt: text() }),
+    'election-intention-review': yup.object({ id: text(), memberId: text(), decision: text().oneOf(['Approved', 'Rejected']), note: yup.string().trim().max(2000).when('decision', { is: 'Rejected', then: schema => schema.required('Give a reason for rejecting this nomination.'), otherwise: schema => schema.optional().default('') }) }),
     'election-publish': yup.object({ id: text() }),
     'election-cancel': yup.object({ id: text() }),
 };
@@ -185,15 +185,18 @@ export function adminAction(state: State, actor: Member, input: Record<string, u
         case 'election': {
             const body = parse('election');
             const positions = state.cooperativePositions?.length ? state.cooperativePositions : [...COOPERATIVE_POSITIONS];
-            if (!positions.includes(body.title)) throw new Error('Choose a valid cooperative position.');
+            const titles = [...new Set(body.titles)];
+            if (titles.length !== body.titles.length || titles.some(title => !positions.includes(title))) throw new Error('Choose valid cooperative positions.');
             const close = new Date(body.nominationsCloseAt), start = new Date(body.startsAt), end = new Date(body.endsAt);
             if (![close, start, end].every(date => Number.isFinite(date.getTime())) || close <= now || close >= start || start >= end) throw new Error('Choose a future nomination deadline before voting starts, with voting end after start.');
-            if (state.elections?.some(e => e.title === body.title && e.status === 'Scheduled' && new Date(e.endsAt) > now)) throw new Error('An election for this position is already open.');
-            const election = { id: randomUUID(), title: body.title, nominationsCloseAt: close.toISOString(), startsAt: start.toISOString(), endsAt: end.toISOString(), intentions: [], candidates: [], votes: [], status: 'Scheduled' as const };
-            (state.elections ??= []).push(election);
-            for (const member of state.members.filter(m => m.role === 'member' && m.status === 'Active' && m.email)) (state.electionEmails ??= []).push({ id: randomUUID(), electionId: election.id, memberId: member.id, email: member.email, name: member.name, status: 'Pending', createdAt: timestamp, attempts: 0 });
-            state.announcements.unshift({ id: randomUUID(), title: `Nominations open: ${body.title}`, body: `Active members may express interest in contesting for ${body.title} until ${close.toLocaleString('en-GB', { timeZone: 'Africa/Lagos' })}. Voting begins ${start.toLocaleString('en-GB', { timeZone: 'Africa/Lagos' })}. Open Elections in your portal to respond.`, category: 'Election', createdAt: timestamp });
-            audit(state, actor.id, `Election nominations opened: ${body.title}`);
+            if (state.elections?.some(e => titles.includes(e.title) && e.status === 'Scheduled' && new Date(e.endsAt) > now)) throw new Error('An election for one or more selected positions is already open.');
+            for (const title of titles) {
+                const election = { id: randomUUID(), title, nominationsCloseAt: close.toISOString(), startsAt: start.toISOString(), endsAt: end.toISOString(), intentions: [], candidates: [], votes: [], status: 'Scheduled' as const };
+                (state.elections ??= []).push(election);
+                for (const member of state.members.filter(m => m.role === 'member' && m.status === 'Active' && m.email)) (state.electionEmails ??= []).push({ id: randomUUID(), electionId: election.id, memberId: member.id, email: member.email, name: member.name, status: 'Pending', createdAt: timestamp, attempts: 0 });
+                state.announcements.unshift({ id: randomUUID(), title: `Nominations open: ${title}`, body: `Active members may express interest in contesting for ${title} until ${close.toLocaleString('en-GB', { timeZone: 'Africa/Lagos' })}. Voting begins ${start.toLocaleString('en-GB', { timeZone: 'Africa/Lagos' })}. Open Elections in your portal to respond.`, category: 'Election', createdAt: timestamp });
+                audit(state, actor.id, `Election nominations opened: ${title}`);
+            }
             break;
         }
         case 'election-intention-review': {
